@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Emotion Detector (3 Videos + Webcam Fallback)</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #1A535C 0%, #1d6e7a 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(8px);
+            border-radius: 50px;
+            padding: 30px;
+            box-shadow: 0 30px 60px rgba(0,40,40,0.3);
+            border: 3px solid #FFE66D;
+        }
+        .login-box {
+            max-width: 400px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        .login-box h2 {
+            font-size: 2.5rem;
+            color: #1A535C;
+            margin-bottom: 10px;
+        }
+        .login-box .sub {
+            color: #FF6B6B;
+            font-weight: 500;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            font-weight: 500;
+            color: #1A535C;
+            margin-bottom: 5px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px solid #cbedf0;
+            border-radius: 50px;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        .input-group input:focus {
+            border-color: #FF6B6B;
+            outline: none;
+        }
+        .btn {
+            background: #FF6B6B;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 8px 0 #b14545;
+            margin-top: 10px;
+        }
+        .btn:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 0 #b14545;
+        }
+        .btn.small {
+            width: auto;
+            padding: 10px 25px;
+            font-size: 1rem;
+            margin: 10px auto;
+            display: inline-block;
+        }
+        .error {
+            color: #FF6B6B;
+            margin-top: 15px;
+            font-weight: 500;
+        }
+        #videoGrid {
+            display: none;
+        }
+        .grid-title {
+            text-align: center;
+            color: #1A535C;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+        .video-card {
+            background: #1A535C;
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.2);
+            border: 3px solid #FFE66D;
+        }
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 75%; /* 4:3 aspect ratio */
+        }
+        .video-wrapper video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #2c3e50;
+        }
+        .emotion-tag {
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            backdrop-filter: blur(5px);
+            border-top: 2px solid #FFE66D;
+        }
+        .emotion-tag i {
+            margin-right: 8px;
+        }
+        .logout-btn {
+            display: block;
+            width: fit-content;
+            margin: 30px auto 0;
+            background: #1A535C;
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #0e3b42;
+            transition: 0.2s;
+        }
+        .logout-btn:hover {
+            background: #236c78;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #0e3b42;
+        }
+        .note {
+            text-align: center;
+            margin-top: 20px;
+            color: #1A535C;
+            background: #FFE66D;
+            padding: 10px;
+            border-radius: 50px;
+            font-weight: 500;
+        }
+        .warning {
+            color: #FF6B6B;
+            font-weight: 600;
+        }
+        .fallback-area {
+            text-align: center;
+            margin: 20px 0;
+        }
+        #webcamContainer {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        #webcamVideo {
+            width: 100%;
+            border-radius: 30px;
+            border: 5px solid #FFE66D;
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Box -->
+        <div id="loginBox" class="login-box">
+            <h2>🎓 Emotion Viewer</h2>
+            <div class="sub">admin access only</div>
+            <div class="input-group">
+                <label>Username</label>
+                <input type="text" id="username" value="admin">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" id="password" value="admin123">
+            </div>
+            <button class="btn" id="loginBtn">LOG IN</button>
+            <div class="error" id="loginError"></div>
+        </div>
+
+        <!-- Video Grid (hidden initially) -->
+        <div id="videoGrid">
+            <div class="grid-title">📹 Student Emotions</div>
+            <div class="grid" id="videoGridContainer"></div>
+
+            <!-- Fallback button (appears if videos fail) -->
+            <div class="fallback-area" id="fallbackBtnContainer" style="display: none;">
+                <button class="btn small" id="useWebcamBtn">🎥 Use Webcam Instead</button>
+            </div>
+
+            <!-- Webcam fallback view (hidden) -->
+            <div id="webcamContainer">
+                <video id="webcamVideo" autoplay playsinline muted></video>
+                <div class="emotion-tag" id="webcamEmotion">😐 waiting...</div>
+            </div>
+
+            <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            <div class="note">
+                <i class="fas fa-info-circle"></i> 
+                Place video files named <strong>student1.mp4</strong>, <strong>student2.mp4</strong>, <strong>student3.mp4</strong> in the same folder.<br>
+                <span class="warning">If videos don't load, click "Use Webcam Instead" to test with your camera.</span><br>
+                <span>For best results, run a local server (e.g., <code>python -m http.server</code>).</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const VALID_USERNAME = 'admin';
+            const VALID_PASSWORD = 'admin123';
+
+            const loginBox = document.getElementById('loginBox');
+            const videoGrid = document.getElementById('videoGrid');
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginError = document.getElementById('loginError');
+            const gridContainer = document.getElementById('videoGridContainer');
+            const fallbackBtnContainer = document.getElementById('fallbackBtnContainer');
+            const useWebcamBtn = document.getElementById('useWebcamBtn');
+            const webcamContainer = document.getElementById('webcamContainer');
+            const webcamVideo = document.getElementById('webcamVideo');
+            const webcamEmotion = document.getElementById('webcamEmotion');
+
+            let detectionIntervals = [];
+            let videos = [];
+            let webcamStream = null;
+            let webcamInterval = null;
+
+            async function loadModels() {
+                try {
+                    await faceapi.nets.tinyFaceDetector.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights/');
+                    await faceapi.nets.faceExpressionNet.loadFromUri('https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights/');
+                    console.log('Face models loaded.');
+                } catch (err) {
+                    console.error('Failed to load face models', err);
+                }
+            }
+            loadModels();
+
+            function getDominantEmotion(expressions) {
+                let maxVal = 0, maxEmotion = 'neutral';
+                for (let [emotion, value] of Object.entries(expressions)) {
+                    if (value > maxVal) { maxVal = value; maxEmotion = emotion; }
+                }
+                return maxEmotion;
+            }
+
+            function getEmotionIcon(emotion) {
+                const icons = {
+                    happy: '😊', sad: '😞', angry: '😠', fearful: '😨',
+                    disgusted: '🤢', surprised: '😲', neutral: '😐'
+                };
+                return icons[emotion] || '😐';
+            }
+
+            function createVideoCards() {
+                gridContainer.innerHTML = '';
+                videos = [];
+                let loadErrorCount = 0;
+
+                for (let i = 1; i <= 3; i++) {
+                    const card = document.createElement('div');
+                    card.className = 'video-card';
+                    card.id = `card-${i}`;
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'video-wrapper';
+
+                    const video = document.createElement('video');
+                    video.id = `student-video-${i}`;
+                    video.src = `student${i}.mp4`;
+                    video.crossOrigin = 'anonymous';
+                    video.loop = true;
+                    video.muted = true;
+                    video.playsInline = true;
+                    video.autoplay = true;
+                    video.controls = false;
+
+                    // Error handling
+                    video.addEventListener('error', (e) => {
+                        console.error(`Video ${i} failed to load:`, video.error);
+                        const emotionDiv = document.getElementById(`emotion-${i}`);
+                        if (emotionDiv) {
+                            emotionDiv.innerHTML = '⚠️ video error';
+                        }
+                        loadErrorCount++;
+                        if (loadErrorCount === 3) {
+                            fallbackBtnContainer.style.display = 'block';
+                        }
+                    });
+
+                    // If video can't play, show error after a timeout
+                    video.addEventListener('stalled', () => {
+                        const emotionDiv = document.getElementById(`emotion-${i}`);
+                        if (emotionDiv) emotionDiv.innerHTML = '⚠️ stalled';
+                    });
+
+                    wrapper.appendChild(video);
+                    card.appendChild(wrapper);
+
+                    const emotionDiv = document.createElement('div');
+                    emotionDiv.className = 'emotion-tag';
+                    emotionDiv.id = `emotion-${i}`;
+                    emotionDiv.innerHTML = `<i class="fas fa-spinner fa-pulse"></i> loading...`;
+                    card.appendChild(emotionDiv);
+
+                    gridContainer.appendChild(card);
+                    videos.push(video);
+                }
+
+                // If after 3 seconds all videos still not ready, show fallback option
+                setTimeout(() => {
+                    let anyPlaying = videos.some(v => v.readyState >= 2);
+                    if (!anyPlaying) {
+                        fallbackBtnContainer.style.display = 'block';
+                    }
+                }, 4000);
+            }
+
+            function startDetection() {
+                detectionIntervals.forEach(clearInterval);
+                detectionIntervals = [];
+
+                videos.forEach((video, index) => {
+                    const videoNumber = index + 1;
+                    const emotionDiv = document.getElementById(`emotion-${videoNumber}`);
+
+                    const intervalId = setInterval(async () => {
+                        if (!video || video.readyState < 2) return;
+                        try {
+                            const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                            if (detections.length > 0) {
+                                const emotion = getDominantEmotion(detections[0].expressions);
+                                emotionDiv.innerHTML = `${getEmotionIcon(emotion)} ${emotion}`;
+                            } else {
+                                emotionDiv.innerHTML = '😐 no face';
+                            }
+                        } catch (err) {
+                            console.error('Detection error on video', videoNumber, err);
+                            emotionDiv.innerHTML = '⚠️ detection error';
+                        }
+                    }, 2000);
+
+                    detectionIntervals.push(intervalId);
+                });
+            }
+
+            function stopDetection() {
+                detectionIntervals.forEach(clearInterval);
+                detectionIntervals = [];
+                videos.forEach(video => {
+                    video.pause();
+                    video.removeAttribute('src');
+                    video.load();
+                });
+                videos = [];
+            }
+
+            // Webcam fallback
+            async function startWebcam() {
+                try {
+                    webcamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    webcamVideo.srcObject = webcamStream;
+                    webcamContainer.style.display = 'block';
+                    gridContainer.style.display = 'none';
+                    fallbackBtnContainer.style.display = 'none';
+
+                    // Start detection on webcam
+                    if (webcamInterval) clearInterval(webcamInterval);
+                    webcamInterval = setInterval(async () => {
+                        if (webcamVideo.readyState < 2) return;
+                        try {
+                            const detections = await faceapi.detectAllFaces(webcamVideo, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                            if (detections.length > 0) {
+                                const emotion = getDominantEmotion(detections[0].expressions);
+                                webcamEmotion.innerHTML = `${getEmotionIcon(emotion)} ${emotion}`;
+                            } else {
+                                webcamEmotion.innerHTML = '😐 no face';
+                            }
+                        } catch (err) {
+                            console.error('Webcam detection error', err);
+                            webcamEmotion.innerHTML = '⚠️ error';
+                        }
+                    }, 2000);
+                } catch (err) {
+                    alert('Could not access webcam.');
+                }
+            }
+
+            function stopWebcam() {
+                if (webcamInterval) {
+                    clearInterval(webcamInterval);
+                    webcamInterval = null;
+                }
+                if (webcamStream) {
+                    webcamStream.getTracks().forEach(track => track.stop());
+                    webcamStream = null;
+                }
+                webcamContainer.style.display = 'none';
+                gridContainer.style.display = 'grid';
+            }
+
+            loginBtn.addEventListener('click', () => {
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+
+                if (username === VALID_USERNAME && password === VALID_PASSWORD) {
+                    loginBox.style.display = 'none';
+                    videoGrid.style.display = 'block';
+                    loginError.innerText = '';
+
+                    createVideoCards();
+                    setTimeout(startDetection, 2000);
+                } else {
+                    loginError.innerText = 'Invalid username or password.';
+                }
+            });
+
+            useWebcamBtn.addEventListener('click', () => {
+                startWebcam();
+            });
+
+            logoutBtn.addEventListener('click', () => {
+                stopDetection();
+                stopWebcam();
+                videoGrid.style.display = 'none';
+                loginBox.style.display = 'block';
+                gridContainer.innerHTML = '';
+                fallbackBtnContainer.style.display = 'none';
+                webcamContainer.style.display = 'none';
+                gridContainer.style.display = 'grid';
+            });
+
+            document.getElementById('password').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') loginBtn.click();
+            });
+
+            videoGrid.style.display = 'none';
+            loginBox.style.display = 'block';
+        })();
+    </script>
+</body>
+</html>
